@@ -15,3 +15,4 @@
 - Theme compatibility: Extended all 10 built-in themes and custom JSON/SVG/PNG loader to 18 piece keys (`w`/`b`/`r` x 6 pieces) and 3-color board palettes (`light`/`mid`/`dark`).
 - Board zoom & pan: SVG `viewBox` zoom (100%–320%) via 2-finger pinch, `Cmd+Scroll` / `Ctrl+Scroll` (including trackpad pinch), drag-to-pan when zoomed, and floating `− / 100% / +` controls.
 - PWA updates & hosting: Deploy to GitHub Pages via `.github/workflows/pages.yml` (stamping `sw.js` cache with commit SHA) and check `reg.update()` on foreground `visibilitychange`/`online` with an Update button prompt.
+- App icon: Custom 3-Kings (White, Crimson, Black) on a green hexagon emblem (`icons/icon-192.png`, `icons/icon-512.png`) to distinguish Ch3ss from Family Chess on phone home screens.
