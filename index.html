@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="Ch3ss — 3-Player Chess with an 82-hex center, three 9x3 wings, custom piece themes, and built-in bots." />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <title>Ch3ss — 3-Player Chess</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app ch3ss-app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">♔</span>
+        <h1>Ch3ss</h1>
+      </div>
+      <div class="topbar-actions">
+        <button id="installBtn" class="btn btn-accent hidden" type="button" title="Install App">
+          Install
+        </button>
+        <button id="updateBtn" class="btn btn-accent hidden" type="button" title="Update Available">
+          Update
+        </button>
+        <button id="undoBtn" class="btn btn-icon" type="button" title="Undo Move" aria-label="Undo Move">
+          ↶
+        </button>
+        <button id="rotateBtn" class="btn btn-icon" type="button" title="Rotate Board 120°" aria-label="Rotate Board 120 Degrees">
+          ↻
+        </button>
+        <button id="newGameBtn" class="btn btn-icon" type="button" title="New Game" aria-label="New Game">
+          ✦
+        </button>
+        <button id="settingsBtn" class="btn btn-icon" type="button" title="Settings & Themes" aria-label="Settings">
+          ⚙
+        </button>
+      </div>
+    </header>
+
+    <div id="statusBanner" class="status-banner" role="status" aria-live="polite">
+      White's Turn
+    </div>
+
+    <div id="playersStrip" class="players-strip" aria-label="Players">
+      <div id="playerCardW" class="player-pill active-turn" data-player="w">
+        <div class="player-pill-top">
+          <span class="player-dot dot-w"></span>
+          <span class="player-pill-name">White</span>
+          <span class="player-pill-role" id="roleLabelW">Human</span>
+        </div>
+        <div class="captured-pieces pill-captured" id="capturedW"></div>
+      </div>
+      <div id="playerCardB" class="player-pill" data-player="b">
+        <div class="player-pill-top">
+          <span class="player-dot dot-b"></span>
+          <span class="player-pill-name">Black</span>
+          <span class="player-pill-role" id="roleLabelB">Human</span>
+        </div>
+        <div class="captured-pieces pill-captured" id="capturedB"></div>
+      </div>
+      <div id="playerCardR" class="player-pill" data-player="r">
+        <div class="player-pill-top">
+          <span class="player-dot dot-r"></span>
+          <span class="player-pill-name">Crimson</span>
+          <span class="player-pill-role" id="roleLabelR">Human</span>
+        </div>
+        <div class="captured-pieces pill-captured" id="capturedR"></div>
+      </div>
+    </div>
+
+    <main class="board-stage ch3ss-stage">
+      <div id="boardWrap" class="svg-board-wrap">
+        <svg id="boardSvg" class="ch3ss-board-svg" viewBox="-240 -240 480 480" role="img" aria-label="3-Player Chessboard"></svg>
+        <div class="zoom-controls" role="group" aria-label="Board Zoom">
+          <button id="zoomOutBtn" class="zoom-btn" type="button" title="Zoom Out" aria-label="Zoom Out">−</button>
+          <button id="zoomResetBtn" class="zoom-btn zoom-level" type="button" title="Reset Zoom" aria-label="Reset Zoom">100%</button>
+          <button id="zoomInBtn" class="zoom-btn" type="button" title="Zoom In" aria-label="Zoom In">+</button>
+        </div>
+      </div>
+    </main>
+
+    <div id="toast" class="toast hidden" role="alert"></div>
+  </div>
+
+  <!-- Promotion Modal -->
+  <div id="promotionModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="promoTitle">
+    <div class="modal-card modal-compact">
+      <h2 id="promoTitle">Promote Pawn</h2>
+      <p class="modal-subtitle">Choose a piece:</p>
+      <div id="promotionChoices" class="promotion-choices"></div>
+    </div>
+  </div>
+
+  <!-- Settings & Themes Modal -->
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="settingsTitle">Settings &amp; Themes</h2>
+        <button id="closeSettingsBtn" class="btn btn-icon" type="button" aria-label="Close Settings">✕</button>
+      </div>
+
+      <div class="settings-section">
+        <h3>Seats (Pass-and-Play &amp; Bots)</h3>
+        <div class="seat-row">
+          <span class="seat-label"><span class="player-dot dot-w"></span>White</span>
+          <div class="segmented-group seat-toggle" data-seat="w">
+            <button type="button" class="seg-btn active" data-controller="human">Human</button>
+            <button type="button" class="seg-btn" data-controller="bot">Bot</button>
+          </div>
+        </div>
+        <div class="seat-row">
+          <span class="seat-label"><span class="player-dot dot-b"></span>Black</span>
+          <div class="segmented-group seat-toggle" data-seat="b">
+            <button type="button" class="seg-btn active" data-controller="human">Human</button>
+            <button type="button" class="seg-btn" data-controller="bot">Bot</button>
+          </div>
+        </div>
+        <div class="seat-row">
+          <span class="seat-label"><span class="player-dot dot-r"></span>Crimson</span>
+          <div class="segmented-group seat-toggle" data-seat="r">
+            <button type="button" class="seg-btn active" data-controller="human">Human</button>
+            <button type="button" class="seg-btn" data-controller="bot">Bot</button>
+          </div>
+        </div>
+
+        <div id="botDifficultyPanel" class="ai-options hidden">
+          <div class="ai-option-label">Bot Difficulty</div>
+          <div class="segmented-group" id="difficultySelectGroup" role="group" aria-label="Bot Difficulty">
+            <button type="button" class="seg-btn" data-difficulty="easy">Easy</button>
+            <button type="button" class="seg-btn active" data-difficulty="medium">Medium</button>
+            <button type="button" class="seg-btn" data-difficulty="hard">Hard</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h3>Gameplay</h3>
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-title">Show Legal Moves</div>
+            <div class="toggle-desc">Highlight valid destination cells and captures</div>
+          </div>
+          <input id="showHintsToggle" type="checkbox" checked />
+        </label>
+
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-title">Auto-Rotate Board (120°)</div>
+            <div class="toggle-desc">Rotate board toward the active human player each turn</div>
+          </div>
+          <input id="autoRotateToggle" type="checkbox" />
+        </label>
+
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-title">Capture Battle Animation</div>
+            <div class="toggle-desc">Show a theme-based battle when one piece captures another</div>
+          </div>
+          <input id="captureAnimToggle" type="checkbox" />
+        </label>
+
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-title">Sound Effects</div>
+            <div class="toggle-desc">Play subtle clicks for moves, captures, and checks</div>
+          </div>
+          <input id="soundToggle" type="checkbox" checked />
+        </label>
+      </div>
+
+      <div class="settings-section">
+        <div class="section-header-row">
+          <h3>Piece Theme</h3>
+          <button id="openCustomThemeBtn" class="btn btn-small btn-accent" type="button">
+            + Load Custom Pieces
+          </button>
+        </div>
+        <div class="theme-side-bar">
+          <div class="segmented-group" id="themeSideGroup" role="group" aria-label="Piece Color to Theme">
+            <button type="button" class="seg-btn active" data-side="w">White</button>
+            <button type="button" class="seg-btn" data-side="b">Black</button>
+            <button type="button" class="seg-btn" data-side="r">Crimson</button>
+          </div>
+          <button id="applyThemeAllBtn" class="btn btn-small btn-secondary" type="button" title="Apply selected theme to all 3 sides">
+            Use for All
+          </button>
+        </div>
+        <div id="pieceThemeGrid" class="theme-grid"></div>
+      </div>
+
+      <div class="settings-section">
+        <h3>Board Colors</h3>
+        <div id="boardThemeGrid" class="theme-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Piece Theme Loader Modal -->
+  <div id="customThemeModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="customThemeTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="customThemeTitle">Load Custom Piece Theme</h2>
+        <button id="closeCustomThemeBtn" class="btn btn-icon" type="button" aria-label="Close">✕</button>
+      </div>
+
+      <div class="settings-section">
+        <p class="modal-subtitle">
+          Import a <code>.json</code> piece pack or upload individual <code>.svg</code> / <code>.png</code> images for each piece.
+        </p>
+
+        <div class="custom-pack-actions">
+          <label class="btn btn-secondary file-btn">
+            Import JSON Pack
+            <input id="jsonThemeInput" type="file" accept=".json,application/json" hidden />
+          </label>
+          <button id="downloadTemplateBtn" class="btn btn-secondary" type="button">
+            Download Sample JSON
+          </button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <label class="input-label" for="customThemeName">Theme Name</label>
+        <input id="customThemeName" class="text-input" type="text" placeholder="e.g. Tri-Kingdoms" maxlength="32" />
+
+        <div id="customPieceUploads" class="custom-piece-grid"></div>
+
+        <div class="modal-footer">
+          <button id="saveCustomThemeBtn" class="btn btn-accent" type="button">Save &amp; Use Theme</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="gameOverModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle">
+    <div class="modal-card modal-compact">
+      <h2 id="gameOverTitle">Game Over</h2>
+      <p id="gameOverMessage" class="modal-subtitle"></p>
+      <div class="modal-footer">
+        <button id="gameOverUndoBtn" class="btn btn-secondary" type="button">Undo Last Move</button>
+        <button id="gameOverNewBtn" class="btn btn-accent" type="button">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Capture Battle Animation Overlay -->
+  <div id="battleModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Capture Battle">
+    <div id="battleStage" class="battle-stage"></div>
+  </div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
