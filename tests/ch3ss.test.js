@@ -158,6 +158,47 @@ test('Serialization round-trip preserves full game state', () => {
   assert.deepEqual(restored.pieces, game.pieces);
 });
 
+test('Direct King capture immediately eliminates player, removes all pieces, and grants victory on last King', () => {
+  const game = new Ch3ssGame();
+  game.pieces = {
+    [wingId('w', 2, 4)]: { color: 'w', type: 'k' },
+    [wingId('w', 0, 4)]: { color: 'w', type: 'q' },
+    [wingId('b', 2, 4)]: { color: 'b', type: 'k' },
+    [wingId('b', 2, 0)]: { color: 'b', type: 'r' }, // extra Black piece that must vanish
+    [wingId('b', 1, 4)]: { color: 'w', type: 'r' }, // White rook directly attacking Black King
+    [wingId('r', 2, 4)]: { color: 'r', type: 'k' },
+    [wingId('r', 2, 0)]: { color: 'r', type: 'q' }, // extra Crimson piece that must vanish
+    [wingId('r', 1, 4)]: { color: 'w', type: 'r' }, // White rook directly attacking Crimson King
+  };
+  game.turn = 'w';
+
+  // 1. White captures Black's King directly
+  const res1 = game.makeMove(wingId('b', 1, 4), wingId('b', 2, 4));
+  assert.ok(res1);
+  assert.equal(res1.eliminations.length, 1);
+  assert.equal(res1.eliminations[0].player, 'b');
+  assert.equal(res1.eliminations[0].reason, 'king_captured');
+  assert.equal(Object.values(game.pieces).filter((p) => p.color === 'b').length, 0);
+  assert.equal(game.turn, 'r');
+  assert.equal(game.status, 'check'); // Crimson King is in check from White's rook
+
+  // Undo restores Black's King and Rook
+  assert.equal(game.undo(), true);
+  assert.equal(game.eliminated.length, 0);
+  assert.equal(game.getPiece(wingId('b', 2, 4)).type, 'k');
+  assert.equal(game.getPiece(wingId('b', 2, 0)).type, 'r');
+
+  // Re-capture Black's King, then pass Crimson move, then White captures Crimson's King -> Victory!
+  game.makeMove(wingId('b', 1, 4), wingId('b', 2, 4));
+  // Crimson King moves away or stays; test direct capture of last opponent's King
+  game.turn = 'w';
+  const res2 = game.makeMove(wingId('r', 1, 4), wingId('r', 2, 4));
+  assert.ok(res2);
+  assert.equal(res2.status, 'victory');
+  assert.equal(res2.winner, 'w');
+  assert.equal(Object.values(game.pieces).filter((p) => p.color === 'r').length, 0);
+});
+
 test('Built-in Bot returns valid moves across all difficulties', () => {
   for (const diff of ['easy', 'medium', 'hard']) {
     const game = new Ch3ssGame();

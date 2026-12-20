@@ -432,8 +432,12 @@ function executeMove(fromId, toId, promotion) {
     playSound('eliminate');
     for (const elim of eliminations) {
       const elimName = PLAYER_META[elim.player].name;
-      const reason = elim.reason === 'checkmate' ? 'checkmated' : 'stalemated';
-      showToast(`${elimName} ${reason}! Pieces removed.`, 2800);
+      if (elim.reason === 'king_captured') {
+        showToast(`${elimName}'s King captured! Pieces removed.`, 2800);
+      } else {
+        const reason = elim.reason === 'checkmate' ? 'checkmated' : 'stalemated';
+        showToast(`${elimName} ${reason}! Pieces removed.`, 2800);
+      }
     }
   } else if (status === 'check') {
     playSound('check');

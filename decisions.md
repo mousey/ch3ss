@@ -16,3 +16,4 @@
 - Board zoom & pan: SVG `viewBox` zoom (100%–320%) via 2-finger pinch, `Cmd+Scroll` / `Ctrl+Scroll` (including trackpad pinch), drag-to-pan when zoomed, and floating `− / 100% / +` controls.
 - PWA updates & hosting: Deploy to GitHub Pages via `.github/workflows/pages.yml` (stamping `sw.js` cache with commit SHA) and check `reg.update()` on foreground `visibilitychange`/`online` with an Update button prompt.
 - App icon: Custom 3-Kings (White, Crimson, Black) on a green hexagon emblem (`icons/icon-192.png`, `icons/icon-512.png`) to distinguish Ch3ss from Family Chess on phone home screens.
+- King capture rule: Direct King capture (possible in 3-player chess when a third player acts before a checked player's turn) immediately eliminates the captured King's owner and removes all their remaining pieces.

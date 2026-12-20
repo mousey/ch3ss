@@ -467,6 +467,20 @@ export class Ch3ssGame {
     };
     this.lastEliminations = [];
 
+    // Direct King capture (possible in 3-player chess when a third player acts before the checked player's turn)
+    if (capturedPiece && capturedPiece.type === PIECE_TYPES.KING) {
+      const victim = capturedPiece.color;
+      if (!this.eliminated.includes(victim)) {
+        this.eliminated.push(victim);
+        this._removePlayerPieces(victim);
+        this.lastEliminations.push({
+          player: victim,
+          reason: 'king_captured',
+          by: moverColor,
+        });
+      }
+    }
+
     // Advance turn & check for checkmate eliminations / stalemate
     let nextTurn = this._nextActivePlayer(moverColor);
     while (true) {
@@ -479,6 +493,22 @@ export class Ch3ssGame {
       }
 
       this.turn = nextTurn;
+
+      // Safety guard: a player without a King is always eliminated
+      if (!this.findKing(nextTurn)) {
+        if (!this.eliminated.includes(nextTurn)) {
+          this.eliminated.push(nextTurn);
+          this._removePlayerPieces(nextTurn);
+          this.lastEliminations.push({
+            player: nextTurn,
+            reason: 'king_captured',
+            by: moverColor,
+          });
+        }
+        nextTurn = this._nextActivePlayer(nextTurn);
+        continue;
+      }
+
       const nextMoves = this.getAllLegalMoves(nextTurn);
       const inCheck = this.isKingInCheck(nextTurn);
 
